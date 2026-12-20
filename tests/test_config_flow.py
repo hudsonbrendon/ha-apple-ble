@@ -4,6 +4,7 @@ from bleak.backends.device import BLEDevice
 from bleak.backends.scanner import AdvertisementData
 from habluetooth.models import BluetoothServiceInfoBleak
 from homeassistant.data_entry_flow import FlowResultType
+import voluptuous as vol
 
 from custom_components.apple_ble.const import CONF_MODEL, DOMAIN
 
@@ -154,3 +155,36 @@ async def test_bluetooth_discovery_too_far_abort(hass):
     )
     assert result["type"] is FlowResultType.ABORT
     assert result["reason"] == "too_far"
+
+
+async def test_user_form_model_is_optional(hass):
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": "user"}
+    )
+    fields = result["data_schema"].schema
+    model_field = next(field for field in fields if field.schema == CONF_MODEL)
+    assert isinstance(model_field, vol.Optional)
+    assert not isinstance(model_field, vol.Required)
+    assert result["data_schema"]({})[CONF_MODEL] == ""
+
+
+async def test_user_flow_without_model_uses_auto_mode(hass):
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": "user"}
+    )
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], {})
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert result["data"][CONF_MODEL] == ""
+    assert result["title"] == "AirPods (auto)"
+
+
+async def test_user_flow_pins_selected_model(hass):
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": "user"}
+    )
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {CONF_MODEL: "AirPods Pro"}
+    )
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert result["data"][CONF_MODEL] == "AirPods Pro"
+    assert result["title"] == "AirPods Pro"
