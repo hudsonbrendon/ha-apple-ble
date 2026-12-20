@@ -95,7 +95,7 @@ class AppleBleConfigFlow(ConfigFlow, domain=DOMAIN):
     ) -> ConfigFlowResult:
         """Manual setup: choose auto (strongest RSSI) or pin a model."""
         if user_input is not None:
-            model = user_input[CONF_MODEL]
+            model = user_input.get(CONF_MODEL, "")
             await self.async_set_unique_id(_unique_id(model))
             self._abort_if_unique_id_configured()
             return self.async_create_entry(
@@ -105,7 +105,7 @@ class AppleBleConfigFlow(ConfigFlow, domain=DOMAIN):
         return self.async_show_form(
             step_id="user",
             data_schema=vol.Schema(
-                {vol.Required(CONF_MODEL, default=""): vol.In(_MODEL_CHOICES)}
+                {vol.Optional(CONF_MODEL, default=""): vol.In(_MODEL_CHOICES)}
             ),
         )
 
